@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processing Results - Traffic Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .result-section {
+            margin: 30px 0;
+            padding: 20px;
+            border-radius: 15px;
+            background: #f8f9ff;
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .result-title.success {
+            color: #28a745;
+        }
+
+        .result-title.error {
+            color: #dc3545;
+        }
+
+        .video-container {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .video-player {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn.secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+        }
+
+        .btn.danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+
+        .log-container {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+        }
+
+        .file-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .file-info strong {
+            color: #495057;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(108, 117, 125, 0.3);
+        }
+
+        .flash-messages {
+            margin: 20px 0;
+        }
+
+        .flash-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .flash-message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .flash-message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .flash-message.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🚦 Traffic Analysis</div>
+            <div class="status">Processing Results</div>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <div class="flash-message {% if 'success' in message.lower() %}success{% elif 'error' in message.lower() or 'failed' in message.lower() %}error{% else %}info{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Original Video Info -->
+        <div class="result-section">
+            <div class="result-title">📹 Original Video</div>
+            <div class="file-info">
+                <strong>Filename:</strong> {{ original_video }}<br>
+                <strong>Status:</strong> Uploaded successfully
+            </div>
+        </div>
+
+        <!-- Processing Results -->
+        {% if processed_video %}
+            <div class="result-section">
+                <div class="result-title success">✅ Processing Complete</div>
+                <div class="file-info">
+                    <strong>Output File:</strong> {{ processed_video }}<br>
+                    <strong>Status:</strong> Successfully processed
+                </div>
+                
+                <div class="video-container">
+                    <video class="video-player" controls preload="metadata" controlsList="nodownload" style="max-width: 100%; height: auto;">
+                        <source src="{{ url_for('view_file', filename=processed_video) }}" type="video/mp4">
+                        <source src="{{ url_for('static_video', filename=processed_video) }}" type="video/mp4">
+                        <source src="{{ url_for('view_file', filename=processed_video) }}" type="video/webm">
+                        <source src="{{ url_for('view_file', filename=processed_video) }}" type="video/ogg">
+                        Your browser does not support the video tag.
+                        <br>
+                        <a href="{{ url_for('download_file', filename=processed_video) }}" class="btn">
+                            Download Video Instead
+                        </a>
+                    </video>
+                    
+                    <!-- Fallback for browsers that don't support video -->
+                    <div class="video-fallback" style="display: none; margin-top: 20px;">
+                        <p>Video preview not available in your browser.</p>
+                        <a href="{{ url_for('download_file', filename=processed_video) }}" class="btn">
+                            Download Video
+                        </a>
+                        <a href="{{ url_for('view_file', filename=processed_video) }}" class="btn secondary" target="_blank">
+                            Open in New Tab
+                        </a>
+                        <a href="{{ url_for('static_video', filename=processed_video) }}" class="btn secondary" target="_blank">
+                            Try Static Link
+                        </a>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin: 20px 0;">
+                    <a href="{{ url_for('download_file', filename=processed_video) }}" class="btn">
+                        📥 Download Processed Video
+                    </a>
+                    <a href="{{ url_for('view_file', filename=processed_video) }}" class="btn secondary" target="_blank">
+                        🔗 Direct Link
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="result-section">
+                <div class="result-title error">❌ Processing Failed</div>
+                <div class="file-info">
+                    <strong>Status:</strong> Processing completed but output file not found<br>
+                    <strong>Possible Issues:</strong> Video format not supported, processing error, or file corruption
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Processing Log -->
+        {% if processing_log %}
+            <div class="result-section">
+                <div class="result-title">📋 Processing Log</div>
+                <div class="log-container">{{ processing_log }}</div>
+            </div>
+        {% endif %}
+
+        <!-- Actions -->
+        <div class="actions">
+            <a href="{{ url_for('index') }}" class="back-btn">
+                🔄 Process Another Video
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Video player error handling
+        document.addEventListener('DOMContentLoaded', function() {
+            const video = document.querySelector('.video-player');
+            const fallback = document.querySelector('.video-fallback');
+            
+            if (video) {
+                console.log('Video player initialized');
+                
+                // Handle video loading errors
+                video.addEventListener('error', function(e) {
+                    console.log('Video error event:', e);
+                    console.log('Video error details:', video.error);
+                    console.log('Video network state:', video.networkState);
+                    console.log('Video ready state:', video.readyState);
+                    
+                    video.style.display = 'none';
+                    if (fallback) {
+                        fallback.style.display = 'block';
+                    }
+                });
+                
+                // Handle video loading success
+                video.addEventListener('loadeddata', function() {
+                    console.log('Video loaded successfully');
+                    console.log('Video duration:', video.duration);
+                    console.log('Video dimensions:', video.videoWidth + 'x' + video.videoHeight);
+                });
+                
+                // Handle video loading progress
+                video.addEventListener('loadstart', function() {
+                    console.log('Video loading started');
+                });
+                
+                video.addEventListener('progress', function() {
+                    console.log('Video loading progress');
+                });
+                
+                video.addEventListener('canplay', function() {
+                    console.log('Video can start playing');
+                });
+                
+                // Handle video loading timeout
+                setTimeout(function() {
+                    if (video.readyState === 0) { // HAVE_NOTHING
+                        console.log('Video failed to load within timeout');
+                        console.log('Current ready state:', video.readyState);
+                        console.log('Current network state:', video.networkState);
+                        
+                        video.style.display = 'none';
+                        if (fallback) {
+                            fallback.style.display = 'block';
+                        }
+                    }
+                }, 100000); // 100 second timeout
+            }
+        });
+    </script>
+</body>
+</html> 
